@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Rapport de test — Connexion nominale (demo locale)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; color: #1f2937; background: #f9fafb; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+    .passed { background: #dcfce7; color: #166534; }
+    .failed { background: #fee2e2; color: #991b1b; }
+    .error { background: #fef3c7; color: #92400e; padding: 10px 12px; border-radius: 6px; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px; text-align: left; vertical-align: top; }
+    figure { margin: 12px 0; }
+    img { max-width: 100%; border: 1px solid #d1d5db; border-radius: 6px; }
+    ul { max-height: 260px; overflow-y: auto; padding-left: 20px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Connexion nominale (demo locale)</h1>
+    <p><strong>Projet :</strong> Page locale de demo (http://127.0.0.1:63810)</p>
+    <p><strong>Statut :</strong> <span class="badge passed">passed</span> |
+       <strong>Duree :</strong> 865 ms |
+       <strong>Date :</strong> 2026-12-29T15:16:56.096110+00:00</p>
+    <p><strong>Resultat attendu :</strong> Le message &#x27;Bienvenue Youssef !&#x27; s&#x27;affiche.</p>
+    
+  </div>
+
+  <div class="card">
+    <h2>Etapes</h2>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Action</th><th>Cible</th><th>Valeur</th><th>Statut</th><th>Duree</th><th>Erreur</th></tr>
+      </thead>
+      <tbody><tr><td>1</td><td><code>goto</code></td><td></td><td>/</td><td><span class='badge passed'>passed</span></td><td>31 ms</td><td></td></tr>
+<tr><td>2</td><td><code>assert_visible</code></td><td>h1</td><td></td><td><span class='badge passed'>passed</span></td><td>40 ms</td><td></td></tr>
+<tr><td>3</td><td><code>fill</code></td><td>#username</td><td>Youssef</td><td><span class='badge passed'>passed</span></td><td>10 ms</td><td></td></tr>
+<tr><td>4</td><td><code>fill</code></td><td>#password</td><td>demo123</td><td><span class='badge passed'>passed</span></td><td>6 ms</td><td></td></tr>
+<tr><td>5</td><td><code>click</code></td><td>#login-btn</td><td></td><td><span class='badge passed'>passed</span></td><td>45 ms</td><td></td></tr>
+<tr><td>6</td><td><code>assert_text</code></td><td>#status</td><td>Bienvenue Youssef</td><td><span class='badge passed'>passed</span></td><td>3 ms</td><td></td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Captures d'ecran</h2>
+    <figure><figcaption>final</figcaption><img src='/api/reports/screenshots/119cbcf50086_final_20261229_151655_963900.png' alt='final' /></figure>
+  </div>
+
+  <div class="card">
+    <h2>Journaux console</h2>
+    <ul><li><strong>[log]</strong> Connexion reussie pour Youssef</li></ul>
+  </div>
+
+  <div class="card">
+    <h2>Journaux reseau</h2>
+    <ul><li><strong>GET</strong> http://127.0.0.1:63810/ — 200</li></ul>
+  </div>
+</body>
+</html>
