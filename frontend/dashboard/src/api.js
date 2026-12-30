@@ -22,6 +22,9 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getLlmStatus: () => request("/api/llm/status"),
+
+  // Web Projects & Playwright Tests
   listProjects: () => request("/api/projects"),
   createProject: (payload) =>
     request("/api/projects", {
@@ -41,4 +44,36 @@ export const api = {
     }),
   getResults: (testId) =>
     request(`/api/tests/${encodeURIComponent(testId)}/results`),
+
+  // Code Testing (Java / JavaScript)
+  getCodeRuntimeStatus: () => request("/api/code/status"),
+  generateCodeTests: (payload) =>
+    request("/api/code/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  runCodeTests: (payload) =>
+    request("/api/code/run", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  // GitHub Public Repo Analyzer
+  analyzeGitHubRepo: (payload) =>
+    request("/api/github/analyze", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  fetchGitHubFile: (payload) =>
+    request("/api/github/file", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  // TestBot Chatbot
+  chatWithTestBot: (payload) =>
+    request("/api/chat", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };

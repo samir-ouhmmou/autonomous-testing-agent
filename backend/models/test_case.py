@@ -57,7 +57,10 @@ class TestStep(BaseModel):
 class LLMTestCaseDraft(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     steps: list[TestStep] = Field(min_length=1, max_length=30)
-    expected_result: str = Field(min_length=1, max_length=1000)
+    expected_result: str = Field(
+        default="Toutes les etapes et verifications reussissent.",
+        max_length=1000,
+    )
 
 
 class LLMPlanPayload(BaseModel):

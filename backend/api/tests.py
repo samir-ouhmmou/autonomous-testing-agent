@@ -78,9 +78,10 @@ async def run_test(test_id: str, request: Request) -> TestResult:
     except SecurityError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except Exception as exc:
+        detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Erreur lors de l'execution du test : {exc}",
+            detail=f"Erreur lors de l'execution du test : {detail}",
         ) from exc
 
 

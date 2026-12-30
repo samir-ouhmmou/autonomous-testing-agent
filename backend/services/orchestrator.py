@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Optional
+import asyncio
+import sys
+from typing import Any, Callable, Coroutine, Optional, TypeVar
 
 from backend.agents.executor_agent import ExecutorAgent
 from backend.agents.planner_agent import PlannerAgent
@@ -12,6 +14,26 @@ from backend.services.database import Database
 from backend.services.llm_service import LLMClient
 from backend.services.security import SecurityError, validate_allowed_url
 from backend.tools.browser_tool import BrowserTool
+
+T = TypeVar("T")
+
+
+async def _run_playwright_safe(coro_factory: Callable[[], Coroutine[Any, Any, T]]) -> T:
+    """Run Playwright coroutines safely on Windows even under SelectorEventLoop (uvicorn --reload)."""
+    if sys.platform == "win32":
+        loop = asyncio.get_running_loop()
+        if not isinstance(loop, asyncio.ProactorEventLoop):
+            def _worker() -> T:
+                proactor = asyncio.ProactorEventLoop()
+                asyncio.set_event_loop(proactor)
+                try:
+                    return proactor.run_until_complete(coro_factory())
+                finally:
+                    proactor.close()
+                    asyncio.set_event_loop(None)
+
+            return await asyncio.to_thread(_worker)
+    return await coro_factory()
 
 
 class TestingOrchestrator:
@@ -30,7 +52,7 @@ class TestingOrchestrator:
         self.reporter = ReportingAgent(reports_dir=settings.reports_dir)
 
     async def _collect_snapshot(self, url: str) -> Optional[dict[str, Any]]:
-        try:
+        async def _op() -> dict[str, Any]:
             async with BrowserTool(
                 allowed_hosts=self.settings.allowed_hosts,
                 headless=self.settings.headless,
@@ -38,6 +60,9 @@ class TestingOrchestrator:
             ) as browser:
                 await browser.open(url)
                 return await browser.extract_page_snapshot()
+
+        try:
+            return await _run_playwright_safe(_op)
         except SecurityError:
             raise
         except Exception:
@@ -74,7 +99,9 @@ class TestingOrchestrator:
         if not project:
             raise LookupError("Projet associe introuvable.")
 
-        result = await self.executor.execute(project=project, test_case=test_case)
+        result = await _run_playwright_safe(
+            lambda: self.executor.execute(project=project, test_case=test_case)
+        )
         json_url, html_url = self.reporter.generate_reports(
             project=project,
             test_case=test_case,

@@ -107,6 +107,52 @@ def test_planner_accepts_markdown_fenced_json_and_rejects_bad_json(tmp_path: Pat
         asyncio.run(PlannerAgent(FakeLLMClient(payload="not json"), settings).plan_tests(project, "bad"))
 
 
+def test_planner_fills_missing_expected_result_and_retries_once(tmp_path: Path):
+    settings = _make_settings(tmp_path)
+    project = Project(name="Demo", url="http://127.0.0.1:8000")
+
+    missing_expected = {
+        "test_cases": [
+            {
+                "title": "Submit form",
+                "steps": [
+                    {"action": "goto", "value": "/", "description": "Ouvrir"},
+                    {"action": "wait", "value": "100", "description": "Attendre reponse"},
+                ],
+            }
+        ]
+    }
+    cases = asyncio.run(
+        PlannerAgent(FakeLLMClient(payload=missing_expected), settings).plan_tests(project, "form")
+    )
+    assert len(cases) == 1
+    assert cases[0].expected_result == "Attendre reponse"
+
+    attempts = {"count": 0}
+
+    def flaky_responder(_sys: str, _usr: str) -> str:
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            return '{"test_cases":[{"title":"Broken","steps":[{"action":"unknown_bad"}],"expected_result":"x"}]}'
+        return json.dumps(
+            {
+                "test_cases": [
+                    {
+                        "title": "Repaired",
+                        "steps": [{"action": "goto", "value": "/"}],
+                        "expected_result": "OK",
+                    }
+                ]
+            }
+        )
+
+    repaired = asyncio.run(
+        PlannerAgent(FakeLLMClient(responder=flaky_responder), settings).plan_tests(project, "retry")
+    )
+    assert attempts["count"] == 2
+    assert repaired[0].title == "Repaired"
+
+
 def test_reporting_agent_escapes_html_and_writes_json(tmp_path: Path):
     reports_dir = tmp_path / "reports"
     reporter = ReportingAgent(reports_dir)

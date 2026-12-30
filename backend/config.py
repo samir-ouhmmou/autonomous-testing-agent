@@ -20,6 +20,7 @@ def _parse_bool(raw: str, default: bool = True) -> bool:
 
 
 class Settings(BaseModel):
+    llm_provider: str = Field(default_factory=lambda: os.getenv("LLM_PROVIDER", "auto").strip().lower())
     llm_api_key: str = Field(default_factory=lambda: os.getenv("LLM_API_KEY", "").strip())
     llm_model: str = Field(default_factory=lambda: os.getenv("LLM_MODEL", "gemini-2.5-flash").strip())
     database_url: str = Field(
@@ -32,6 +33,7 @@ class Settings(BaseModel):
     step_timeout_ms: int = Field(default_factory=lambda: int(os.getenv("STEP_TIMEOUT_MS", "10000")))
     test_timeout_seconds: int = Field(default_factory=lambda: int(os.getenv("TEST_TIMEOUT_SECONDS", "60")))
     max_steps_per_test: int = Field(default_factory=lambda: int(os.getenv("MAX_STEPS_PER_TEST", "15")))
+    code_timeout_seconds: int = Field(default_factory=lambda: int(os.getenv("CODE_TIMEOUT_SECONDS", "8")))
     reports_dir: Path = Field(default_factory=lambda: Path(os.getenv("REPORTS_DIR", "reports")))
     cors_origins: list[str] = Field(
         default_factory=lambda: _parse_csv(

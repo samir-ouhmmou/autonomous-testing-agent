@@ -7,10 +7,14 @@ from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from backend.api.chat import router as chat_router
+from backend.api.code_tests import router as code_router
+from backend.api.github import router as github_router
 from backend.api.projects import router as projects_router
 from backend.api.tests import router as tests_router
 from backend.config import Settings, get_settings
 from backend.services.database import Database
+from backend.services.llm_service import build_llm_client, detect_provider, resolve_model_for_provider
 from backend.services.security import SecurityError, safe_resolve_under
 
 
@@ -30,21 +34,22 @@ def create_app(
 
     application = FastAPI(
         title="Autonomous Testing Agent API",
-        version="1.0.0",
+        version="2.0.0",
         lifespan=lifespan,
     )
 
     application.state.settings = resolved_settings
     application.state.db = Database(resolved_settings.sqlite_path)
 
+    resolved_llm = llm_client or build_llm_client(resolved_settings)
+    application.state.llm_client = resolved_llm
+
     if orchestrator is not None:
         application.state.orchestrator = orchestrator
     else:
         try:
-            from backend.services.llm_service import build_llm_client
             from backend.services.orchestrator import TestingOrchestrator
 
-            resolved_llm = llm_client or build_llm_client(resolved_settings)
             application.state.orchestrator = TestingOrchestrator(
                 db=application.state.db,
                 settings=resolved_settings,
@@ -63,10 +68,25 @@ def create_app(
 
     application.include_router(projects_router)
     application.include_router(tests_router)
+    application.include_router(code_router)
+    application.include_router(github_router)
+    application.include_router(chat_router)
 
     @application.get("/api/health", tags=["health"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @application.get("/api/llm/status", tags=["health"])
+    def llm_status() -> dict[str, object]:
+        provider = detect_provider(resolved_settings)
+        model = resolve_model_for_provider(provider, resolved_settings.llm_model)
+        key = resolved_settings.llm_api_key
+        configured = bool(key and key != "your_api_key_here")
+        return {
+            "configured": configured,
+            "provider": getattr(resolved_llm, "provider_name", provider),
+            "model": getattr(resolved_llm, "model", model),
+        }
 
     @application.get("/api/reports/{file_path:path}", tags=["reports"])
     def get_report_file(file_path: str) -> FileResponse:

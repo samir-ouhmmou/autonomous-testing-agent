@@ -10,7 +10,10 @@ Agent de test autonome pour applications web. Il explore une application, génè
 - Captures d'écran automatiques à chaque échec et en fin de test
 - Journaux console, erreurs JS et requêtes réseau
 - Rapports HTML (échappés contre XSS) et JSON dans `reports/`
-- Tableau de bord web React + Vite
+- **Testeur de code Java / JavaScript** (génération de cas JSON par LLM + exécution locale encadrée via Node.js / JDK)
+- **Analyse de dépôt GitHub public** (plan QA, risques et chargement des fichiers `.java`/`.js` dans le testeur)
+- **TestBot** : chatbot IA QA intégré dans le tableau de bord
+- Tableau de bord web React + Vite (thème sombre moderne)
 
 ## Stack technique
 
@@ -19,7 +22,8 @@ Agent de test autonome pour applications web. Il explore une application, génè
 | Backend | Python 3.11+, FastAPI, Pydantic |
 | Navigateur | Playwright (Chromium) |
 | Base de données | SQLite |
-| LLM | Gemini par défaut (`google-genai`), derrière l'interface `LLMClient` |
+| LLM | Multi-fournisseur (`LLMClient`) : Gemini, Groq (`gsk_...`), OpenAI (`sk-...`) avec auto-détection |
+| Code Runner | Node.js (JavaScript) et JDK `javac`/`java` (Java) |
 | Frontend | React, Vite |
 
 ## Structure
@@ -81,14 +85,16 @@ Renseignez le fichier `.env` à partir de `.env.example` :
 
 | Variable | Description |
 |---|---|
-| `LLM_API_KEY` | Clé API du fournisseur LLM (aucune clé n'est codée en dur) |
-| `LLM_MODEL` | Nom du modèle à utiliser (défaut : `gemini-2.5-flash`) |
+| `LLM_PROVIDER` | `auto` (défaut), `gemini`, `groq` ou `openai` |
+| `LLM_API_KEY` | Clé API du fournisseur LLM (dans `.env`, jamais dans `.env.example` ni dans le code) |
+| `LLM_MODEL` | Nom du modèle (ex : `gemini-2.5-flash`, `openai/gpt-oss-20b`, `gpt-4o-mini`) |
 | `DATABASE_URL` | Exemple : `sqlite:///./testing_agent.db` |
 | `ALLOWED_HOSTS` | Domaines autorisés pour les tests, séparés par des virgules (ex : `localhost,127.0.0.1`) |
 | `HEADLESS` | `true` pour un navigateur sans interface graphique |
 | `STEP_TIMEOUT_MS` | Délai d'attente maximal par étape (défaut : `10000`) |
 | `TEST_TIMEOUT_SECONDS` | Délai global maximal par test (défaut : `60`) |
 | `MAX_STEPS_PER_TEST` | Nombre maximal d'étapes autorisées par test (défaut : `15`) |
+| `CODE_TIMEOUT_SECONDS` | Délai maximal d'exécution d'un test Java/JS (défaut : `8`) |
 | `REPORTS_DIR` | Dossier des rapports générés (défaut : `reports`) |
 | `CORS_ORIGINS` | Origines CORS autorisées (défaut : `http://localhost:5173,http://127.0.0.1:5173`) |
 
@@ -112,15 +118,22 @@ npm run dev
 | Méthode | Route | Rôle |
 |---|---|---|
 | GET | `/api/health` | Vérifier l'état de l'API |
+| GET | `/api/llm/status` | Vérifier le fournisseur et le modèle LLM actifs (sans exposer la clé) |
 | POST | `/api/projects` | Créer un projet |
 | GET | `/api/projects` | Lister les projets |
 | GET | `/api/projects/{project_id}` | Récupérer un projet |
 | GET | `/api/tests` | Lister les cas de test (`?project_id=` optionnel) |
 | GET | `/api/tests/{test_id}` | Récupérer un cas de test |
-| POST | `/api/tests/generate` | Générer des cas de test |
-| POST | `/api/tests/{test_id}/run` | Exécuter un test |
+| POST | `/api/tests/generate` | Générer des cas de test web |
+| POST | `/api/tests/{test_id}/run` | Exécuter un test web |
 | GET | `/api/tests/{test_id}/results` | Consulter les résultats d'un test |
 | GET | `/api/reports/{file_path}` | Télécharger un rapport HTML/JSON ou une capture |
+| GET | `/api/code/status` | Vérifier la disponibilité de Node.js et du JDK Java |
+| POST | `/api/code/generate` | Générer des cas de test structurés pour du code Java/JS |
+| POST | `/api/code/run` | Exécuter des tests unitaires sur du code Java/JS |
+| POST | `/api/github/analyze` | Analyser un dépôt GitHub public |
+| POST | `/api/github/file` | Charger un fichier `.java`/`.js` d'un dépôt GitHub public |
+| POST | `/api/chat` | Discuter avec TestBot |
 
 ## Tests
 

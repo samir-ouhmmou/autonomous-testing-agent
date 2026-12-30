@@ -36,7 +36,7 @@ Actions autorisees :
 - assert_url (value = sous-chaine attendue)
 - assert_title (value = sous-chaine attendue)
 
-Format JSON EXACT attendu :
+Format JSON EXACT attendu (chaque element de test_cases DOIT contenir title, steps ET expected_result) :
 {
   "test_cases": [
     {
@@ -106,9 +106,20 @@ class PlannerAgent:
         json_text = _extract_json_text(raw)
 
         try:
-            payload = LLMPlanPayload.model_validate_json(json_text)
-        except ValidationError as exc:
-            raise ValueError(f"Reponse JSON du LLM invalide : {exc}") from exc
+            payload = self._parse_and_validate(json_text)
+        except ValidationError as first_exc:
+            repair_prompt = (
+                f"{user_prompt}\n\n"
+                "La reponse precedente ne respectait pas le schema JSON strict.\n"
+                f"Erreur de validation : {str(first_exc)[:600]}\n"
+                "Corrige et renvoie UNIQUEMENT l'objet JSON valide."
+            )
+            repaired_raw = await self.llm_client.generate_json(SYSTEM_PROMPT, repair_prompt)
+            repaired_json = _extract_json_text(repaired_raw)
+            try:
+                payload = self._parse_and_validate(repaired_json)
+            except ValidationError as exc:
+                raise ValueError(f"Reponse JSON du LLM invalide : {exc}") from exc
 
         test_cases: list[TestCase] = []
         for draft in payload.test_cases[:max_cases]:
@@ -123,13 +134,36 @@ class PlannerAgent:
                     target_url = urljoin(project.url, step.value or step.target or "")
                     validate_allowed_url(target_url, self.settings.allowed_hosts)
 
+            expected = draft.expected_result.strip() or (
+                draft.steps[-1].description.strip()
+                if draft.steps and draft.steps[-1].description.strip()
+                else "Toutes les etapes et verifications reussissent."
+            )
+
             test_cases.append(
                 TestCase(
                     project_id=project.id,
                     title=draft.title.strip(),
                     objective=objective.strip(),
                     steps=draft.steps,
-                    expected_result=draft.expected_result.strip(),
+                    expected_result=expected,
                 )
             )
         return test_cases
+
+    @staticmethod
+    def _parse_and_validate(json_text: str) -> LLMPlanPayload:
+        try:
+            data = json.loads(json_text)
+        except json.JSONDecodeError:
+            return LLMPlanPayload.model_validate_json(json_text)
+
+        if isinstance(data, dict) and isinstance(data.get("test_cases"), list):
+            for item in data["test_cases"]:
+                if isinstance(item, dict) and not str(item.get("expected_result") or "").strip():
+                    steps = item.get("steps") or []
+                    last_desc = ""
+                    if isinstance(steps, list) and steps and isinstance(steps[-1], dict):
+                        last_desc = str(steps[-1].get("description") or "").strip()
+                    item["expected_result"] = last_desc or "Toutes les etapes et verifications reussissent."
+        return LLMPlanPayload.model_validate(data)
