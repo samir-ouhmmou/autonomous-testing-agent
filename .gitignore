@@ -7,3 +7,6 @@ __pycache__/
 frontend/dashboard/node_modules/
 frontend/dashboard/dist/
 reports/
+
+node_modules/
+__pycache__/
