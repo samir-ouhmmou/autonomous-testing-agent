@@ -67,7 +67,7 @@ Prérequis : Python 3.11+, Node.js (version LTS) et une clé API LLM (Gemini par
 ```bash
 # Backend (depuis la racine du projet)
 python -m venv .venv
-source .venv/bin/activate        # Windows : .venv\Scripts\activate
+.\.venv\Scripts\activate.bat       # Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 playwright install chromium
 cp .env.example .env             # Windows : copy .env.example .env
